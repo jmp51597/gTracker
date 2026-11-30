@@ -57,6 +57,9 @@ const chipDialogTotal = document.getElementById('chipDialogTotal');
 const chipDialogError = document.getElementById('chipDialogError');
 const chipDialogCancel = document.getElementById('chipDialogCancel');
 const chipDialogConfirm = document.getElementById('chipDialogConfirm');
+const chipDialogApplyAllRow = document.getElementById('chipDialogApplyAllRow');
+const chipDialogApplyAll = document.getElementById('chipDialogApplyAll');
+const chipDialogApplyAllLabel = document.getElementById('chipDialogApplyAllLabel');
 
 const DEFAULT_CHIP_SET = [
   { color: 'White', hex: '#f5f5f0', value: 1 },
@@ -354,11 +357,20 @@ newPlayerName.addEventListener('keydown', (e) => {
 // below rather than three near-identical dialogs.
 let chipDialogContext = null; // { minAmount, getResult, onConfirm } for whichever action is open
 
-function openChipDialog({ title, chipSet, confirmLabel, minAmount = 0, onConfirm }) {
+// applyAllLabel: when set, shows an "apply to all" checkbox with that text;
+// whether it was ticked comes back to onConfirm as `applyToAll`.
+// initialChips: optional [{color,count}] to pre-fill the steppers with.
+function openChipDialog({ title, chipSet, confirmLabel, minAmount = 0, applyAllLabel = null, initialChips = null, onConfirm }) {
   chipDialogTitle.textContent = title;
   chipDialogError.textContent = '';
   chipDialogConfirm.textContent = confirmLabel || 'Confirm';
-  const counts = chipSet.map(() => 0);
+  const counts = chipSet.map(d => {
+    const match = (initialChips || []).find(c => c.color === d.color);
+    return match ? match.count : 0;
+  });
+  chipDialogApplyAll.checked = false;
+  chipDialogApplyAllRow.hidden = !applyAllLabel;
+  chipDialogApplyAllLabel.textContent = applyAllLabel || '';
 
   function renderRows() {
     chipDialogRows.innerHTML = '';
@@ -403,7 +415,7 @@ function openChipDialog({ title, chipSet, confirmLabel, minAmount = 0, onConfirm
     getResult: () => {
       const total = chipSet.reduce((sum, d, i) => sum + counts[i] * d.value, 0);
       const chips = chipSet.map((d, i) => ({ color: d.color, count: counts[i] })).filter(c => c.count > 0);
-      return { chips, amount: total };
+      return { chips, amount: total, applyToAll: !chipDialogApplyAllRow.hidden && chipDialogApplyAll.checked };
     },
     onConfirm,
   };
@@ -430,16 +442,43 @@ function openBuyInDialog(playerId) {
   if (!activeGame) return;
   const player = activeGame.players.find(p => p.id === playerId);
   if (!player) return;
-  const isFirst = !(player.transactions || []).some(t => t.type === 'buyin' || t.type === 'rebuy');
+  const hasBoughtIn = (p) => (p.transactions || []).some(t => t.type === 'buyin' || t.type === 'rebuy');
+  const isFirst = !hasBoughtIn(player);
+
+  // "Apply to all": on a first buy-in, offer to give the same chip stack to
+  // every other active player who hasn't bought in yet, so a standard
+  // buy-in only has to be counted once.
+  const othersWithoutBuyIn = isFirst
+    ? activeGame.players.filter(p => p.id !== playerId && p.active !== false && !hasBoughtIn(p))
+    : [];
+  const applyAllLabel = othersWithoutBuyIn.length
+    ? `Apply to all players without a buy-in (${othersWithoutBuyIn.length} more: ${othersWithoutBuyIn.map(p => p.name).join(', ')})`
+    : null;
+
+  // Pre-fill a first buy-in with the most recent first buy-in at this game,
+  // so a player who joins late usually just needs "Confirm".
+  let initialChips = null;
+  if (isFirst) {
+    let latest = null;
+    activeGame.players.forEach(p => (p.transactions || []).forEach(t => {
+      if (t.type === 'buyin' && (!latest || t.at > latest.at)) latest = t;
+    }));
+    if (latest) initialChips = latest.chips;
+  }
+
   openChipDialog({
     title: `${isFirst ? 'Buy-in' : 'Rebuy'} — ${player.name}`,
     chipSet: activeGame.chipSet,
     confirmLabel: isFirst ? 'Confirm Buy-in' : 'Confirm Rebuy',
     minAmount: 0.01, // a buy-in of $0 doesn't mean anything — require at least one chip
-    onConfirm: async ({ chips, amount }) => {
-      const tx = { type: isFirst ? 'buyin' : 'rebuy', amount, chips, at: new Date().toISOString() };
-      const updatedPlayers = activeGame.players.map(p => p.id === playerId
-        ? { ...p, transactions: [...(p.transactions || []), tx] }
+    applyAllLabel,
+    initialChips,
+    onConfirm: async ({ chips, amount, applyToAll }) => {
+      const at = new Date().toISOString();
+      const targetIds = new Set([playerId]);
+      if (applyToAll) othersWithoutBuyIn.forEach(p => targetIds.add(p.id));
+      const updatedPlayers = activeGame.players.map(p => targetIds.has(p.id)
+        ? { ...p, transactions: [...(p.transactions || []), { type: isFirst ? 'buyin' : 'rebuy', amount, chips: chips.map(c => ({ ...c })), at }] }
         : p);
       try {
         await updateDoc(doc(db, 'games', activeGame.id), { players: updatedPlayers });
