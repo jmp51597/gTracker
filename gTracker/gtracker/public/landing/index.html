@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>All In Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: confident, a little swagger, like a good home game — but tidy, because it's about money.
+   IDEA: the page is a card table: green felt, gold trim, chips and cards resting on it.
+   PICTURE: the real app (stats + session log) laid on the felt, with two hole cards and a chip stack beside it.
+   COLOUR and TYPE: felt green ground, gold support, one coral accent from the app logo; DM Serif Display + Inter.
+   LAYOUT: hero, three features, a live pot-odds widget, how it works, closing call to action, footer. */
+:root{color-scheme:dark;--felt:#0d2a21;--felt2:#123a2e;--rail:#0a1f19;--gold:#d8ab52;--gold2:#f0cf86;--coral:#ff6f7d;--ink:#eef4ef;--mute:#a9bdb3;--line:rgba(216,171,82,.22);--card:#163f32}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--felt);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse 90% 60% at 50% 0%,rgba(255,255,255,.06),transparent 70%),repeating-linear-gradient(45deg,rgba(0,0,0,.05) 0 2px,transparent 2px 6px);z-index:-1}
+a{color:inherit}
+h1,h2,h3{font-family:"DM Serif Display",Georgia,serif;font-weight:400;line-height:1.05;text-wrap:balance;margin:0}
+h2{font-size:clamp(32px,4.2vw,46px)}
+h3{font-size:22px;line-height:1.2}
+p{margin:0}
+.wrap{max-width:1180px;margin:0 auto}
+.band{padding:clamp(40px,6vw,88px) max(5vw,16px)}
+.mute{color:var(--mute)}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 22px;border-radius:999px;font-weight:600;text-decoration:none;border:1px solid transparent;transition:transform .15s,background .15s}
+.btn:focus-visible,input:focus-visible{outline:3px solid var(--gold2);outline-offset:3px}
+.btn.primary{background:var(--gold);color:#1b1407}
+.btn.primary:hover{background:var(--gold2);transform:translateY(-1px)}
+.btn.ghost{border-color:var(--line);color:var(--ink)}
+.btn.ghost:hover{border-color:var(--gold)}
+
+/* nav */
+nav{position:sticky;top:0;z-index:5;background:rgba(10,31,25,.85);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px max(5vw,16px);flex-wrap:wrap}
+.logo{font-family:"DM Serif Display",serif;font-size:24px;text-decoration:none}
+.logo b{font-weight:400;color:var(--gold)}.logo i{font-style:normal;color:var(--coral)}
+nav ul{display:flex;gap:22px;list-style:none;margin:0;padding:0;font-size:15px}
+nav ul a{text-decoration:none;color:var(--mute)}nav ul a:hover{color:var(--ink)}
+
+/* hero */
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(28px,5vw,64px);align-items:center}
+.hero h1{font-size:clamp(42px,6vw,72px)}
+.hero h1 em{font-style:normal;color:var(--gold)}
+.hero p.lead{font-size:18px;color:var(--mute);margin:20px 0 28px;max-width:34em}
+.ctas{display:flex;gap:12px;flex-wrap:wrap}
+.note{font-size:13px;color:var(--mute);margin-top:18px}
+
+/* the table picture */
+.table{position:relative;border-radius:28px;padding:clamp(18px,3vw,30px);background:radial-gradient(ellipse at 50% 40%,var(--felt2),var(--felt) 75%);border:10px solid var(--rail);box-shadow:0 0 0 2px var(--line),0 30px 60px rgba(0,0,0,.45),inset 0 0 60px rgba(0,0,0,.35)}
+.app{background:#0f2e24;border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 14px 30px rgba(0,0,0,.35);position:relative;z-index:1}
+.tabs{display:flex;gap:6px;margin-bottom:12px}
+.tabs span{flex:1;text-align:center;font-size:12px;font-weight:600;padding:7px 4px;border-radius:8px;border:1px solid var(--line);color:var(--mute)}
+.tabs span.on{color:var(--ink);border-color:#5fbf9f;background:rgba(95,191,159,.12)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.stat{background:var(--card);border-radius:10px;padding:10px 6px;text-align:center}
+.stat b{display:block;font-size:clamp(15px,1.8vw,19px);white-space:nowrap}
+.stat small{font-size:11px;color:var(--mute)}
+.up{color:#7fe0b3}.down{color:var(--coral)}
+.log{margin-top:12px;border-top:1px solid var(--line)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:9px 2px;border-bottom:1px solid rgba(216,171,82,.1);font-size:13px}
+.row span:last-child{font-weight:600;text-align:right;white-space:nowrap}
+.row small{display:block;color:var(--mute);font-size:12px}
+.sample{font-size:12px;color:var(--mute);margin-top:8px}
+.pc{position:absolute;width:64px;height:90px;border-radius:8px;background:#fbfaf5;color:#151515;font:700 20px/1 Georgia,serif;padding:7px;box-shadow:0 10px 20px rgba(0,0,0,.4);z-index:2}
+.pc.red{color:#c8233a}
+.pc .s{position:absolute;right:8px;bottom:6px;font-size:30px}
+.pc1{right:-14px;top:-26px;transform:rotate(9deg)}
+.pc2{right:34px;top:-34px;transform:rotate(-6deg)}
+.chips{position:absolute;left:-18px;bottom:-22px;z-index:2;display:grid}
+.chip{width:58px;height:14px;border-radius:50%;background:var(--coral);border:3px dashed #fff3;margin-top:-6px;box-shadow:0 4px 0 #b84652}
+.chip:nth-child(even){background:var(--gold);box-shadow:0 4px 0 #9c7a33}
+
+/* features */
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:36px}
+.feat{background:rgba(10,31,25,.55);border:1px solid var(--line);border-radius:18px;padding:24px}
+.feat svg{width:40px;height:40px;margin-bottom:14px}
+.feat p{color:var(--mute);margin-top:8px}
+
+/* pot odds */
+.odds .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,5vw,56px);align-items:center}
+.calc{background:var(--rail);border:1px solid var(--line);border-radius:20px;padding:24px}
+.fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+label{font-size:14px;color:var(--mute);display:grid;gap:6px}
+input{font:inherit;font-size:16px;color:var(--ink);background:var(--felt2);border:1px solid var(--line);border-radius:10px;padding:0 12px;min-height:48px;width:100%}
+.result{margin-top:20px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.result b{font-family:"DM Serif Display",serif;font-weight:400;font-size:clamp(44px,6vw,60px);color:var(--gold);line-height:1}
+.meter{height:12px;border-radius:99px;background:var(--felt2);overflow:hidden;margin-top:14px}
+.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),var(--coral));transition:width .3s}
+.calc .hint{font-size:14px;color:var(--mute);margin-top:12px}
+.presets{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.presets button{font:inherit;font-size:14px;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--ink);cursor:pointer}
+.presets button:hover,.presets button:focus-visible{border-color:var(--gold);outline:none}
+
+/* steps */
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:36px;counter-reset:s}
+.step{border-top:2px solid var(--gold);padding-top:18px}
+.step b{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--gold);color:#1b1407;font-weight:700;margin-bottom:12px}
+.step p{color:var(--mute);margin-top:6px}
+
+/* cta + footer */
+.cta{text-align:center}
+.cta .box{background:radial-gradient(ellipse at 50% 0%,var(--felt2),var(--rail));border:1px solid var(--line);border-radius:28px;padding:clamp(32px,6vw,64px) 20px}
+.cta p{color:var(--mute);margin:14px auto 26px;max-width:32em}
+.cta .ctas{justify-content:center}
+footer{border-top:1px solid var(--line)}
+footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:24px max(5vw,16px);font-size:14px;color:var(--mute)}
+
+.rise{animation:rise .7s ease-out both}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.rise{animation:none}html{scroll-behavior:auto}.btn,.meter i{transition:none}}
+
+@media (max-width:860px){
+  .hero .wrap,.odds .wrap{grid-template-columns:minmax(0,1fr)}
+  .grid3,.steps{grid-template-columns:minmax(0,1fr)}
+  nav ul{display:none}
+}
+@media (max-width:600px){
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pc{width:48px;height:68px;font-size:16px}.pc .s{font-size:22px}
+  .pc2{right:22px}
+  .chips{left:-8px}.chip{width:44px}
+  .fields{grid-template-columns:minmax(0,1fr)}
+}
+</style>
+</head>
+<body>
+
+<nav aria-label="Main">
+  <div class="wrap">
+    <a class="logo" href="#top"><b>All In</b> <i>Tracker</i></a>
+    <ul>
+      <li><a href="#features">Features</a></li>
+      <li><a href="#pot-odds">Pot odds</a></li>
+      <li><a href="#how">How it works</a></li>
+    </ul>
+    <a class="btn primary" href="https://gtracker-60774.web.app">Open the app</a>
+  </div>
+</nav>
+
+<header class="band hero" id="top">
+  <div class="wrap">
+    <div class="rise">
+      <h1>Know exactly where you stand <em>after every session.</em></h1>
+      <p class="lead">All In Tracker logs your poker sessions, works out your net and win rate as you go, and lets you replay big hands with the pot odds already done for you.</p>
+      <div class="ctas">
+        <a class="btn primary" href="https://gtracker-60774.web.app">Start tracking free</a>
+        <a class="btn ghost" href="#features">See what it does</a>
+      </div>
+      <p class="note">Sign in with Google or email. Your sessions stay private to your account.</p>
+    </div>
+
+    <div class="table rise" style="animation-delay:.12s" aria-label="Preview of the All In Tracker sessions screen">
+      <div class="pc pc2" aria-hidden="true">A<span class="s">♠</span></div>
+      <div class="pc pc1 red" aria-hidden="true">K<span class="s">♥</span></div>
+      <div class="app">
+        <div class="tabs"><span class="on">Sessions</span><span>Hand Breakdown</span><span>Live Game</span></div>
+        <div class="stats" id="stats"></div>
+        <div class="log" id="log"></div>
+        <p class="sample">Sample data for illustration.</p>
+      </div>
+      <div class="chips" aria-hidden="true"><span class="chip"></span><span class="chip"></span><span class="chip"></span><span class="chip"></span></div>
+    </div>
+  </div>
+</header>
+
+<section class="band" id="features">
+  <div class="wrap">
+    <h2>Everything your notebook can't do.</h2>
+    <p class="mute" style="margin-top:12px;max-width:40em">Built for a home-game crew that was tired of guessing whether they were actually up for the year.</p>
+    <div class="grid3" id="feats"></div>
+  </div>
+</section>
+
+<section class="band odds" id="pot-odds">
+  <div class="wrap">
+    <div>
+      <h2>Pot odds, worked out for you.</h2>
+      <p class="mute" style="margin-top:14px">In the Hand Breakdown tab, every bet you log updates the pot and the price you're getting to call. Try the same maths here: enter the pot and the bet you're facing.</p>
+    </div>
+    <form class="calc" id="calc" novalidate>
+      <div class="fields">
+        <label for="pot">Pot before the bet ($)<input id="pot" type="number" inputmode="decimal" min="0" step="1" value="120"></label>
+        <label for="bet">Bet you have to call ($)<input id="bet" type="number" inputmode="decimal" min="0" step="1" value="40"></label>
+      </div>
+      <div class="result" aria-live="polite"><b id="pct">20%</b><span id="ratio" class="mute">You need to win 1 in 5 times</span></div>
+      <div class="meter" aria-hidden="true"><i id="bar"></i></div>
+      <p class="hint" id="hint"></p>
+      <div class="presets" id="presets"></div>
+    </form>
+  </div>
+</section>
+
+<section class="band" id="how">
+  <div class="wrap">
+    <h2>Three steps, no spreadsheets.</h2>
+    <div class="steps" id="steps"></div>
+  </div>
+</section>
+
+<section class="band cta">
+  <div class="wrap box">
+    <h2>Your next session starts the log.</h2>
+    <p>Free to use. Sign in, log tonight's game, and let the numbers tell you how you're really running.</p>
+    <div class="ctas">
+      <a class="btn primary" href="https://gtracker-60774.web.app">Open All In Tracker</a>
+      <a class="btn ghost" href="https://github.com/jmp51597/gTracker">View the code</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>All In Tracker. Designed and built by Jordan Peleg.</span>
+    <span>HTML, CSS and JavaScript · Firebase Auth, Firestore and Hosting</span>
+  </div>
+</footer>
+
+<script>
+{
+  const money = n => (n < 0 ? '-$' : '$') + Math.abs(n).toLocaleString('en-US');
+
+  // Sample sessions shown in the hero preview
+  const sessions = [
+    { date: 'Nov 28', game: 'Cash · 1/2 NLH', where: 'Home game', net: 215, hrs: 4 },
+    { date: 'Nov 21', game: 'Cash · 1/3 NLH', where: 'Commerce Casino', net: -140, hrs: 3 },
+    { date: 'Nov 14', game: 'Tournament', where: 'Home game', net: 380, hrs: 5 }
+  ];
+  const net = sessions.reduce((t, s) => t + s.net, 0);
+  const wins = sessions.filter(s => s.net > 0).length;
+  const stats = [
+    [sessions.length, 'Sessions', ''],
+    [money(net), 'Net', net >= 0 ? 'up' : 'down'],
+    [money(Math.round(net / sessions.length)), 'Avg / session', net >= 0 ? 'up' : 'down'],
+    [Math.round(wins / sessions.length * 100) + '%', 'Win rate', '']
+  ];
+  document.getElementById('stats').innerHTML = stats
+    .map(([v, l, c]) => `<div class="stat"><b class="${c}">${v}</b><small>${l}</small></div>`).join('');
+  document.getElementById('log').innerHTML = sessions
+    .map(s => `<div class="row"><span>${s.game}<small>${s.date} · ${s.where} · ${s.hrs}h</small></span><span class="${s.net >= 0 ? 'up' : 'down'}">${s.net >= 0 ? '+' : ''}${money(s.net)}</span></div>`).join('');
+
+  // Features
+  const icon = p => `<svg viewBox="0 0 40 40" fill="none" stroke="#d8ab52" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+  const feats = [
+    [icon('<rect x="7" y="6" width="26" height="28" rx="4"/><path d="M13 14h14M13 20h14M13 26h8"/>'), 'Log every session', 'Date, game, location, buy-in, cash-out, length and notes. Takes about thirty seconds at the end of the night.'],
+    [icon('<path d="M6 32h28"/><path d="M10 26l7-8 6 5 9-12"/><circle cx="32" cy="11" r="2"/>'), 'Live stats', 'Net result, average per session and win rate update the moment you save a session.'],
+    [icon('<rect x="6" y="9" width="15" height="22" rx="3"/><rect x="19" y="7" width="15" height="22" rx="3" transform="rotate(8 26 18)"/>'), 'Hand breakdown', 'Pick your cards, log each street\'s action, and get pot odds and a hand evaluation for the spots you want to study.']
+  ];
+  document.getElementById('feats').innerHTML = feats
+    .map(([i, t, d]) => `<article class="feat">${i}<h3>${t}</h3><p>${d}</p></article>`).join('');
+
+  // How it works
+  const steps = [
+    ['Sign in', 'Use Google or an email and password. Firebase keeps each player\'s data locked to their own account.'],
+    ['Log the night', 'Add the session when you rack up, or keep the Live Game tab open while you play.'],
+    ['Study the spots', 'Rebuild key hands street by street and see what price the pot was offering.']
+  ];
+  document.getElementById('steps').innerHTML = steps
+    .map(([t, d], i) => `<div class="step"><b>${i + 1}</b><h3>${t}</h3><p>${d}</p></div>`).join('');
+
+  // Pot odds calculator
+  const pot = document.getElementById('pot'), bet = document.getElementById('bet');
+  const pct = document.getElementById('pct'), ratio = document.getElementById('ratio');
+  const bar = document.getElementById('bar'), hint = document.getElementById('hint');
+  const update = () => {
+    const p = Math.max(0, parseFloat(pot.value) || 0), b = Math.max(0, parseFloat(bet.value) || 0);
+    if (!b) { pct.textContent = '–'; ratio.textContent = 'Enter the bet you are facing'; bar.style.width = '0%'; hint.textContent = ''; return; }
+    const need = b / (p + b + b);
+    pct.textContent = Math.round(need * 100) + '%';
+    ratio.textContent = `You need to win about 1 in ${(1 / need).toFixed(1).replace(/\.0$/, '')} times`;
+    bar.style.width = (need * 100).toFixed(1) + '%';
+    hint.textContent = `Calling ${money(b)} to win a final pot of ${money(p + b + b)}. If your hand wins more often than ${Math.round(need * 100)}% of the time, the call pays off in the long run.`;
+  };
+  const presets = [['Half-pot bet', 100, 50], ['Pot-size bet', 100, 100], ['Small river bet', 200, 50]];
+  document.getElementById('presets').innerHTML = presets
+    .map(([l], i) => `<button type="button" data-i="${i}">${l}</button>`).join('');
+  document.getElementById('presets').addEventListener('click', e => {
+    const btn = e.target.closest('button'); if (!btn) return;
+    const [, p, b] = presets[+btn.dataset.i]; pot.value = p; bet.value = b; update();
+  });
+  pot.addEventListener('input', update); bet.addEventListener('input', update);
+  document.getElementById('calc').addEventListener('submit', e => e.preventDefault());
+  update();
+}
+</script>
+</body>
+</html>
